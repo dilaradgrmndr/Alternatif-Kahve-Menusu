@@ -1,0 +1,291 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>COFFEE VERSE</title>
+    <style>
+        body {
+            margin: 0;
+            height: 100vh;
+            background: #2B1608;
+            color: #F5E6D3;
+            font-family: Georgia,serif;
+            overflow: hidden;
+            transition: background-color 1s ease
+        }
+
+        #sahne {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            height: 60vh
+        }
+
+        .kup {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            will-change: transform,opacity
+        }
+
+            .kup img {
+                height: min(240px,26vh);
+                width: auto;
+                display: block;
+                filter: drop-shadow(0 20px 22px rgba(0,0,0,.55))
+            }
+
+        .yedek {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            box-shadow: inset 0 0 18px rgba(0,0,0,.5)
+        }
+
+        .etiket {
+            font-size: 14px;
+            text-align: center;
+            letter-spacing: 1px
+        }
+
+        #bilgi {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            padding: 0 20px
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 42px
+        }
+
+        #aciklama {
+            margin: 8px 0 4px;
+            font-size: 18px
+        }
+
+        #malzeme {
+            margin: 0 0 8px;
+            font-size: 14px;
+            color: #C69C6D
+        }
+
+        button {
+            background: #6F4E37;
+            color: #F5E6D3;
+            border: 0;
+            padding: 12px 24px;
+            margin: 8px;
+            font-size: 18px;
+            cursor: pointer
+        }
+
+        .kay {
+            animation: kay .6s ease both
+        }
+
+        @keyframes kay {
+            from {
+                opacity: 0;
+                transform: translateY(20px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        #parcacik {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden
+        }
+
+        .bean {
+            position: absolute;
+            width: 16px;
+            height: 24px;
+            border-radius: 50%;
+            background: #6F4E37;
+            opacity: .3;
+            box-shadow: inset -3px -3px 5px rgba(0,0,0,.5);
+            animation: suzul var(--sure) ease-in-out infinite alternate
+        }
+
+            .bean::after {
+                content: "";
+                position: absolute;
+                left: 50%;
+                top: 10%;
+                width: 2px;
+                height: 80%;
+                background: #2B1608;
+                transform: translateX(-50%) rotate(15deg);
+                border-radius: 2px
+            }
+
+        @keyframes suzul {
+            from {
+                transform: translate(0,0) rotate(0deg)
+            }
+
+            to {
+                transform: translate(var(--dx),var(--dy)) rotate(var(--rot))
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="parcacik"></div>
+    <div id="sahne"></div>
+    <div id="bilgi">
+        <div id="bilgiMetin">
+            <h1 id="ad"></h1>
+            <p id="aciklama"></p>
+            <p id="malzeme"></p>
+        </div>
+        <button id="geri">&larr;</button>
+        <button id="ileri">&rarr;</button>
+    </div>
+
+    <script>
+        const kahveler = [
+            {
+                ad: "Espresso", renk: "#2B1608", kup: "#5C3317", foto: "img/espresso.png",
+                aciklama: "Küçük bardakta yoğun ve güçlü bir yudum.",
+                malzeme: "Espresso, kremalı köpük"
+            },
+            {
+                ad: "Cappuccino", renk: "#4A3426", kup: "#D9B99B", foto: "img/cappuccino.png",
+                aciklama: "Espresso, sıcak süt ve üstte yoğun süt köpüğü.",
+                malzeme: "Espresso, süt, süt köpüğü, tarçın"
+            },
+            {
+                ad: "Latte", renk: "#5B4636", kup: "#E8D2B5", foto: "img/latte.png",
+                aciklama: "Yumuşak, sütlü ve uzun içimli.",
+                malzeme: "Espresso, bol süt, buz"
+            },
+            {
+                ad: "Mocha", renk: "#3B1F1A", kup: "#7B4B3A", foto: "img/mocha.png",
+                aciklama: "Kahve ile çikolatanın buluşması.",
+                malzeme: "Espresso, çikolata, süt, krema, kahve çekirdeği"
+            },
+            {
+                ad: "Cold Brew", renk: "#14202B", kup: "#3A2A20", foto: "img/coldbrew.png",
+                aciklama: "Saatlerce soğuk demlenmiş, buzlu ve yumuşak.",
+                malzeme: "Soğuk demleme kahve, buz"
+            },
+            {
+                ad: "Türk Kahvesi", renk: "#4A2C17", kup: "#8B5A2B", foto: "img/turk-kahvesi.png",
+                aciklama: "Cezvede pişen, telvesiyle servis edilen klasik.",
+                malzeme: "İnce çekilmiş kahve, su, şeker"
+            }
+        ];
+
+        const sahne = document.getElementById("sahne");
+        const adEtiketi = document.getElementById("ad");
+        const aciklama = document.getElementById("aciklama");
+        const malzeme = document.getElementById("malzeme");
+        const bilgiMetin = document.getElementById("bilgiMetin");
+        const adim = (Math.PI * 2) / kahveler.length;
+        let aci = 0;
+        let sayac = 0;
+        let animId = null;
+
+        const kupler = kahveler.map(k => {
+            const d = document.createElement("div");
+            d.className = "kup";
+            d.innerHTML = '<img src="' + k.foto + '" alt="' + k.ad + '"><div class="etiket">' + k.ad + '</div>';
+            d.querySelector("img").onerror = function () {
+                const y = document.createElement("div");
+                y.className = "yedek";
+                y.style.background = "radial-gradient(circle at 35% 35%," + k.kup + ",#1a0d05)";
+                this.replaceWith(y);
+            };
+            sahne.appendChild(d);
+            return d;
+        });
+
+        function yerlestir() {
+            const rx = sahne.clientWidth * 0.35;
+            const ry = sahne.clientHeight * 0.18;
+            kupler.forEach((t, i) => {
+                const a = aci + i * adim;
+                const derinlik = (Math.cos(a) + 1) / 2;
+                const x = Math.sin(a) * rx;
+                const y = Math.cos(a) * ry;
+                const olcek = 0.5 + 0.7 * derinlik;
+                t.style.transform = "translate(-50%,-50%) translate(" + x + "px," + y + "px) scale(" + olcek + ")";
+                t.style.opacity = 0.55 + 0.45 * derinlik;
+                t.style.zIndex = Math.round(derinlik * 100);
+            });
+        }
+
+        function bilgiYaz(i) {
+            adEtiketi.textContent = kahveler[i].ad;
+            aciklama.textContent = kahveler[i].aciklama;
+            malzeme.textContent = kahveler[i].malzeme;
+            bilgiMetin.classList.remove("kay");
+            void bilgiMetin.offsetWidth;
+            bilgiMetin.classList.add("kay");
+        }
+
+        function don(hedef) {
+            if (animId) cancelAnimationFrame(animId);
+            const baslangic = aci;
+            const sure = 1000;
+            const t0 = performance.now();
+            function kare(simdi) {
+                const p = Math.min((simdi - t0) / sure, 1);
+                const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+                aci = baslangic + (hedef - baslangic) * e;
+                yerlestir();
+                if (p < 1) animId = requestAnimationFrame(kare);
+            }
+            animId = requestAnimationFrame(kare);
+        }
+
+        function git(yon) {
+            sayac += yon;
+            const secili = ((sayac % kahveler.length) + kahveler.length) % kahveler.length;
+            bilgiYaz(secili);
+            document.body.style.backgroundColor = kahveler[secili].renk;
+            don(-sayac * adim);
+        }
+
+        document.getElementById("ileri").onclick = () => git(1);
+        document.getElementById("geri").onclick = () => git(-1);
+        document.addEventListener("keydown", e => {
+            if (e.key === "ArrowRight") git(1);
+            if (e.key === "ArrowLeft") git(-1);
+        });
+        window.addEventListener("resize", yerlestir);
+
+        const parcacik = document.getElementById("parcacik");
+        for (let i = 0; i < 14; i++) {
+            const b = document.createElement("div");
+            b.className = "bean";
+            b.style.left = Math.random() * 100 + "%";
+            b.style.top = Math.random() * 100 + "%";
+            b.style.setProperty("--dx", (Math.random() - 0.5) * 80 + "px");
+            b.style.setProperty("--dy", (Math.random() - 0.5) * 120 + "px");
+            b.style.setProperty("--rot", (Math.random() - 0.5) * 360 + "deg");
+            b.style.setProperty("--sure", 3 + Math.random() * 3 + "s");
+            parcacik.appendChild(b);
+        }
+
+        bilgiYaz(0);
+        document.body.style.backgroundColor = kahveler[0].renk;
+        yerlestir();
+    </script>
+</body>
+</html>
